@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Aventura dos Sinônimos</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--text:#e5e7eb;--ok:#22c55e;--bad:#ef4444;--acc:#38bdf8}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#020617,#0f172a);color:var(--text)}
+    .wrap{max-width:680px;margin:0 auto;padding:16px}
+    .card{background:rgba(17,24,39,.92);border:1px solid #1f2937;border-radius:16px;padding:16px;box-shadow:0 10px 30px #0006}
+    h1{margin:0 0 8px;font-size:1.5rem} .sub{color:var(--muted);margin:0 0 12px}
+    .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.pill{background:#0b1220;border:1px solid #253246;color:#cbd5e1;border-radius:999px;padding:6px 10px;font-size:.85rem}
+    .word{font-size:1.8rem;font-weight:800;color:#fff;margin:8px 0 12px}
+    .goal{font-size:.95rem;color:#cbd5e1;margin-bottom:10px}
+    .opts{display:grid;grid-template-columns:1fr;gap:10px}
+    button{border:0;border-radius:12px;padding:14px 12px;font-size:1rem;background:#1f2937;color:#e5e7eb;cursor:pointer}
+    button:hover{filter:brightness(1.1)} button:disabled{opacity:.7;cursor:not-allowed}
+    .ok{outline:2px solid var(--ok);background:#052e16}.bad{outline:2px solid var(--bad);background:#450a0a}
+    .fb{min-height:24px;margin:10px 0 0;font-weight:600}.fb.ok{color:#86efac}.fb.bad{color:#fca5a5}
+    .progress{height:10px;background:#0b1220;border:1px solid #243248;border-radius:999px;overflow:hidden;margin:10px 0}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width .3s}
+    .hidden{display:none}.center{text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="menu">
+      <h1>🎒 Aventura dos Sinônimos</h1>
+      <p class="sub">Treine vocabulário em partidas rápidas. Escolha a palavra com significado parecido.</p>
+      <div class="row"><span class="pill">PT-BR</span><span class="pill">5 rodadas</span><span class="pill">~2 min</span></div>
+      <button id="playBtn">Começar</button>
+    </div>
+
+    <div class="card hidden" id="game" style="margin-top:12px">
+      <div class="row">
+        <span class="pill" id="rinfo">Rodada 1/5</span>
+        <span class="pill">⭐ <span id="score">0</span></span>
+        <span class="pill">🔥 <span id="streak">0</span></span>
+      </div>
+      <div class="goal">Escolha o melhor sinônimo de:</div>
+      <div class="word" id="word">calmo</div>
+      <div class="opts" id="opts"></div>
+      <div class="fb" id="fb"></div>
+      <button id="nextBtn" class="hidden" style="margin-top:8px;background:#0ea5e9;color:#082f49;font-weight:700">Próxima ▶</button>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+    </div>
+
+    <div class="card hidden center" id="end" style="margin-top:12px">
+      <h1>🏁 Fim da aventura</h1>
+      <p id="summary" class="sub"></p>
+      <button id="again">Jogar de novo</button>
+    </div>
+  </div>
+<script>
+const BANK=[
+  {w:'calmo',a:'tranquilo',o:['barulhento','apressado','áspero']},
+  {w:'feliz',a:'contente',o:['nervoso','escuro','vazio']},
+  {w:'rápido',a:'veloz',o:['lento','pesado','fraco']},
+  {w:'bonito',a:'belo',o:['triste','duro','curto']},
+  {w:'corajoso',a:'valente',o:['medroso','quieto','distante']},
+  {w:'antigo',a:'velho',o:['novo','suave','firme']},
+  {w:'difícil',a:'complicado',o:['simples','claro','leve']},
+  {w:'gentil',a:'educado',o:['rude','alto','frio']},
+  {w:'inteligente',a:'esperto',o:['confuso','apagado','largo']},
+  {w:'cansado',a:'exausto',o:['animado','limpo','curioso']}
+];
+let round=0,score=0,streak=0,set=[];
+const menu=q('#menu'),game=q('#game'),end=q('#end'),opts=q('#opts'),fb=q('#fb'),nextBtn=q('#nextBtn');
+q('#playBtn').onclick=start; q('#again').onclick=start; nextBtn.onclick=goNext;
+function q(s){return document.querySelector(s)}
+function shuffle(a){return [...a].sort(()=>Math.random()-0.5)}
+function start(){round=0;score=0;streak=0;set=shuffle(BANK).slice(0,5);menu.classList.add('hidden');end.classList.add('hidden');game.classList.remove('hidden');next()}
+function next(){
+  if(round>=5) return finish();
+  const it=set[round];
+  q('#rinfo').textContent=`Rodada ${round+1}/5`; q('#score').textContent=score; q('#streak').textContent=streak;
+  q('#word').textContent=it.w; fb.textContent=''; fb.className='fb'; nextBtn.classList.add('hidden');
+  const choices=shuffle([it.a,...it.o]); opts.innerHTML='';
+  choices.forEach(ch=>{const b=document.createElement('button'); b.textContent=ch; b.onclick=()=>answer(b,ch===it.a,it.a); opts.appendChild(b)});
+  q('#bar').style.width=`${(round/5)*100}%`;
+}
+function answer(btn,ok,right){
+  [...opts.children].forEach(b=>b.disabled=true);
+  if(ok){score+=10+Math.min(streak,5); streak++; btn.classList.add('ok'); fb.textContent=`✅ Boa! "${right}" tem sentido parecido.`; fb.classList.add('ok');}
+  else {streak=0; btn.classList.add('bad'); [...opts.children].forEach(b=>{if(b.textContent===right)b.classList.add('ok')}); fb.textContent=`❌ Quase! O melhor sinônimo era: ${right}`; fb.classList.add('bad');}
+  q('#score').textContent=score; q('#streak').textContent=streak;
+  nextBtn.classList.remove('hidden');
+}
+function goNext(){
+  round++; q('#bar').style.width=`${(round/5)*100}%`; next();
+}
+function finish(){game.classList.add('hidden'); end.classList.remove('hidden');
+  const pct=Math.round((score/55)*100); q('#summary').textContent=`Pontuação: ${score} • Desempenho: ${pct}% • Dica: sinônimos mudam com contexto.`;
+}
+</script>
+</body>
+</html>
